@@ -24,6 +24,7 @@ export enum MdTokenType {
     Space = 'space',
     /** Parsed but intentionally renders nothing (e.g. link reference definitions). */
     Noop = 'noop',
+    PageBreak = 'page_break',
 }
 
 /**

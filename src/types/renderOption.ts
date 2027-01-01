@@ -288,6 +288,8 @@ export type RenderOption = {
      * `false` becomes the default in the next major version.
      */
     breaks?: boolean;
+    /** Opt in to standalone Markdown page break comments. Defaults to false. */
+    pageBreaks?: boolean;
     /**
      * Opt-in PDF bookmarks (document outline) generated from headings.
      *

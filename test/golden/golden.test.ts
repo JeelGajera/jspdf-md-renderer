@@ -51,6 +51,16 @@ describe('golden layout snapshots', () => {
     }
 });
 
+describe('golden manual page breaks', () => {
+    it('starts the next section on a fresh page when enabled', async () => {
+        const markdown = readFileSync(join(FIXTURE_DIR, '23-manual-page-break.md'), 'utf-8');
+        const { doc, transcript } = recordDoc();
+        await MdTextRender(doc, markdown, goldenOptions({ pageBreaks: true }));
+        expect(doc.getNumberOfPages()).toBe(2);
+        await expect(transcript()).toMatchFileSnapshot('./__snapshots__/manual-page-break-enabled.txt');
+    });
+});
+
 describe('golden snapshots with decorations', () => {
     it('renders a multi-page document with header and footer', async () => {
         const markdown = readFileSync(

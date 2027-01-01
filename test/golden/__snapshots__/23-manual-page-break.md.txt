@@ -1,0 +1,11 @@
+pages: 1
+endY: 68.895
+
+p1 text        text="First" x=10 y=10 baseline=top font=helvetica/normal size=24 color=#000000
+p1 text        text="chapter" x=28.796 y=10 baseline=top font=helvetica/normal size=24 color=#000000
+p1 text        text="First" x=10 y=28.369 baseline=top font=helvetica/normal size=11 color=#000000
+p1 text        text="paragraph." x=18.615 y=28.369 baseline=top font=helvetica/normal size=11 color=#000000
+p1 text        text="Second" x=10 y=46.115 baseline=top font=helvetica/normal size=24 color=#000000
+p1 text        text="chapter" x=40.819 y=46.115 baseline=top font=helvetica/normal size=24 color=#000000
+p1 text        text="Second" x=10 y=62.014 baseline=top font=helvetica/normal size=11 color=#000000
+p1 text        text="paragraph." x=24.125 y=62.014 baseline=top font=helvetica/normal size=11 color=#000000

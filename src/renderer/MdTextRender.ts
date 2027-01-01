@@ -85,13 +85,18 @@ export const MdTextRender = async (
     // Rendering twice into the same document used to stamp the header and
     // footer onto every page again, doubling them on the pages the earlier
     // call had already decorated.
-    const firstPage =
+    const currentPage = () =>
         (
             doc as unknown as {
                 internal: { getCurrentPageInfo: () => { pageNumber: number } };
             }
         ).internal?.getCurrentPageInfo?.()?.pageNumber ?? 1;
-    const parsedElements = await MdTextParser(text, warnings);
+    const firstPage = currentPage();
+    const parsedElements = await MdTextParser(
+        text,
+        warnings,
+        validOptions.pageBreaks,
+    );
     guardTimeout();
 
     enforceNestedDepthAndImageCount(parsedElements, security, warnings);
@@ -336,8 +341,33 @@ export const MdTextRender = async (
     // unaffected. Font, size and text color are intentionally left at the body
     // values. See issue #75.
     withSavedGraphicsState(doc, () => {
+        let contentPage =
+            store.Y > validOptions.page.topmargin ? firstPage : undefined;
+        let pendingBreak = false;
+        let afterMarker = false;
         for (const item of parsedElements) {
             guardTimeout();
+            if (validOptions.pageBreaks) {
+                if (item.type === MdTokenType.PageBreak) {
+                    pendingBreak = contentPage === currentPage();
+                    afterMarker = true;
+                    continue;
+                }
+                const spacing =
+                    item.type === MdTokenType.Space ||
+                    item.type === MdTokenType.Noop;
+                if (afterMarker && spacing) continue;
+                if (!spacing) {
+                    if (pendingBreak && contentPage === currentPage()) {
+                        HandlePageBreaks(doc, store);
+                    }
+                    pendingBreak = false;
+                    afterMarker = false;
+                    renderElement(item, 0, store);
+                    contentPage = currentPage();
+                    continue;
+                }
+            }
             renderElement(item, 0, store);
         }
 

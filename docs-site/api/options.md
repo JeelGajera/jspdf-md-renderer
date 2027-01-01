@@ -168,6 +168,27 @@ callbacks and the `footer.showPageNumbers` shortcut.
 Use `'render-relative'` when each `MdTextRender` call is a self-contained
 section whose pages should start at 1.
 
+### Manual Page Breaks
+
+Set the top-level option `pageBreaks: true` to start a new PDF page at a
+standalone top-level `<!-- pagebreak -->` comment, for example:
+
+```md
+# Chapter one
+
+First section.
+
+<!-- pagebreak -->
+
+# Chapter two
+```
+
+Leading, consecutive and trailing markers do not create blank pages.
+Manual breaks use the same `pageBreakHandler` as automatic page breaks.
+Markers nested inside lists, blockquotes or table cells, or inline with
+text, are ignored with a `PAGE_BREAK_IGNORED` warning. Code blocks and
+inline code remain literal. The option defaults to false.
+
 ### Line Breaks
 
 ```ts
