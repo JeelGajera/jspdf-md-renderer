@@ -301,6 +301,10 @@ const options = {
     showPageNumbers: true,
     align: 'right',
   },
+  link: {
+    linkColor: [0, 0, 255], // RGB tuple for link text color
+    underline: false, // underline link text (useful for greyscale printing)
+  },
   // 'document' (default): header/footer page numbers count the whole document.
   // 'render-relative': each render numbers its own pages 1..N.
   pageNumbers: 'document',
@@ -310,6 +314,7 @@ const options = {
 Behavior notes:
 - Heading size fallback: `heading.hN` -> `page.defaultTitleFontSize`
 - `heading.bold` defaults to `true`
+- `link.underline` draws one continuous rule per same-link run on each line (multi-word links included); distinct links keep separate rules
 - List spacing precedence: `spacing.betweenListItems` > `list.itemSpacing`
 - Table width follows `page.maxContentWidth` for consistent block layout
 
