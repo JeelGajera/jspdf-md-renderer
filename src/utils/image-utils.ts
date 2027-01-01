@@ -379,17 +379,29 @@ type DeferredImageReport =
  * Collects every image element that has a `src`, in document order:
  * depth-first, an image before the items nested inside it — the same order
  * the old sequential loop processed them in.
+ *
+ * Iterative: an explicit frame stack replaces per-`items` recursion, so
+ * deeply nested inline wrappers cannot overflow the call stack.
  */
 const collectImageElements = (
     elements: ParsedElement[],
     out: ParsedElement[],
 ): void => {
-    for (const element of elements) {
+    const stack: Array<{ elements: ParsedElement[]; index: number }> = [
+        { elements, index: 0 },
+    ];
+    while (stack.length > 0) {
+        const frame = stack[stack.length - 1];
+        if (frame.index >= frame.elements.length) {
+            stack.pop();
+            continue;
+        }
+        const element = frame.elements[frame.index++];
         if (element.type === MdTokenType.Image && element.src) {
             out.push(element);
         }
         if (element.items && element.items.length > 0) {
-            collectImageElements(element.items, out);
+            stack.push({ elements: element.items, index: 0 });
         }
     }
 };
@@ -658,7 +670,7 @@ const loadImageElement = async (
 };
 
 /**
- * Recursively traverses parsed elements and loads image data for Image tokens.
+ * Traverses parsed elements and loads image data for Image tokens.
  *
  * Image nodes are collected first, in document order, then loaded with
  * bounded concurrency (`MAX_CONCURRENT_IMAGE_LOADS` at a time). Every
