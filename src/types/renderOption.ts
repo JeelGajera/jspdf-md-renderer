@@ -4,6 +4,39 @@ import { RenderSecurityOptions, SecurityViolation } from './security';
 import { RenderWarning, WarningListener } from '../store/renderWarnings';
 import { ComponentOverrides } from './components';
 
+/**
+ * One coloured run of a highlighted code line: a piece of text and the colour
+ * it should be drawn in. A missing `color` renders in
+ * `codeBlock.textColor` (default `'#000000'`).
+ */
+export type CodeBlockHighlightRun = {
+    text: string;
+    color?: string;
+};
+
+/**
+ * Hook that colours the tokens of a code block without replacing the
+ * built-in renderer's layout: background box, padding, language label and
+ * page breaking are all still handled by the renderer (issue #86).
+ *
+ * Receives the block's code (tabs already expanded, trailing whitespace
+ * trimmed) and its info-string language, and returns one array of runs per
+ * source line. The hook must be synchronous, like the renderers themselves.
+ * The library stays dependency-free: convert a real highlighter's output
+ * (highlight.js, Shiki, ...) into runs in your own code — the
+ * [code-block highlighting guide](/guide/code-block-highlighting) shows how.
+ *
+ * A hook result that throws, returns the wrong number of lines, or whose
+ * runs do not tile a source line is ignored for the affected lines (with a
+ * `CODE_HIGHLIGHT_FAILED` warning) and the block renders in the default
+ * text colour. Long source lines still wrap; each wrapped fragment keeps the
+ * colour of the run it came from.
+ */
+export type CodeBlockHighlightFn = (
+    code: string,
+    lang?: string,
+) => Array<Array<CodeBlockHighlightRun>>;
+
 export type RenderOption = {
     /**
      * Where rendering starts. Defaults to the top-left of the content area —
@@ -161,6 +194,16 @@ export type RenderOption = {
         labelColor?: string;
         /** Tab stop width used to expand tabs in code blocks. Default: 4 */
         tabSize?: number;
+        /**
+         * Opt-in syntax highlighting for code blocks (issue #86).
+         *
+         * A synchronous hook the built-in renderer calls with the block's
+         * code and language. It returns one array of coloured runs per source
+         * line; the renderer keeps doing the layout (wrapping, pagination,
+         * background box, language label) and draws each run in its colour.
+         * Without it, output is unchanged.
+         */
+        highlight?: CodeBlockHighlightFn;
     };
     spacing?: {
         /** Space below headings in doc units. Default: 2 */
@@ -222,6 +265,19 @@ export type RenderOption = {
         showPageNumbers?: boolean;
     };
     /**
+     * Which pages the header/footer page numbers refer to.
+     *
+     * - `'document'` (default): `pageNumber`/`totalPages` passed to the
+     *   header/footer callbacks (and rendered by `footer.showPageNumbers`)
+     *   are absolute within the whole document. This is the historical
+     *   behaviour and keeps existing documents rendering identically when
+     *   sections are appended to one globally numbered document.
+     * - `'render-relative'`: pages are numbered 1..N and the total is the
+     *   number of pages the current render produced, so a render appended
+     *   after existing content numbers its own pages from 1 (issue #116).
+     */
+    pageNumbers?: 'document' | 'render-relative';
+    /**
      * How a single newline inside a paragraph is treated.
      *
      * - `true` (default): renders a hard line break. This is the historical
@@ -232,6 +288,17 @@ export type RenderOption = {
      * `false` becomes the default in the next major version.
      */
     breaks?: boolean;
+    /**
+     * Opt-in PDF bookmarks (document outline) generated from headings.
+     *
+     * - `true`: one outline entry per heading, nested by heading depth.
+     * - `{ maxDepth }`: only headings at or above that depth are included.
+     *
+     * Off by default, so existing documents render unchanged. Each entry's
+     * title is the heading's plain text without markup, and it points at
+     * the page the heading was drawn on.
+     */
+    outline?: boolean | { maxDepth?: number };
     /**
      * Called for each thing the render decided not to draw. Fires in addition
      * to the `warnings` array on the result.
@@ -286,8 +353,9 @@ type FontItem = {
  */
 export type ResolvedRenderOption = Omit<
     RenderOption,
-    'cursor' | 'page' | 'font' | 'endCursorYHandler'
+    'cursor' | 'page' | 'font' | 'endCursorYHandler' | 'pageNumbers'
 > & {
+    pageNumbers: 'document' | 'render-relative';
     cursor: Cursor;
     page: {
         format?: string | number[];

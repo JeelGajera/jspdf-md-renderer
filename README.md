@@ -305,6 +305,9 @@ const options = {
     linkColor: [0, 0, 255], // RGB tuple for link text color
     underline: false, // underline link text (useful for greyscale printing)
   },
+  // 'document' (default): header/footer page numbers count the whole document.
+  // 'render-relative': each render numbers its own pages 1..N.
+  pageNumbers: 'document',
 }
 ```
 
