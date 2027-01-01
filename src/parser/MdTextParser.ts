@@ -24,6 +24,7 @@ import {
 export const MdTextParser = async (
     text: string,
     warnings?: RenderWarnings,
+    pageBreaks = false,
 ): Promise<ParsedElement[]> => {
     // Hard, unconditional safety limits — always run, regardless of the
     // opt-in `security` option. See src/security/pre-parse-guards.ts.
@@ -49,8 +50,26 @@ export const MdTextParser = async (
         );
     }
 
-    return convertTokens(tokens, warnings);
+    if (!pageBreaks) return convertTokens(tokens, warnings);
+
+    const markers = new Set(tokens.filter(isPageBreakMarker));
+    marked.walkTokens(tokens, (token) => {
+        if (isPageBreakMarker(token) && (!markers.has(token) || !token.block)) {
+            warnings?.warn({
+                code: 'PAGE_BREAK_IGNORED',
+                message:
+                    'Page break markers must be standalone top-level blocks.',
+                context: 'html',
+            });
+        }
+    });
+    // Only top-level block comments become page-break elements. Nested HTML
+    // and literal code retain their ordinary rendering behaviour.
+    return convertTokens(tokens, warnings, true);
 };
+
+const isPageBreakMarker = (token: Token): token is Tokens.HTML =>
+    token.type === 'html' && token.raw.trim() === '<!-- pagebreak -->';
 
 /** Narrow a marked token to the text-token shape used by image attributes. */
 const isMarkedTextToken = (token: Token | undefined): token is Tokens.Text =>
@@ -67,10 +86,15 @@ const isMarkedTextToken = (token: Token | undefined): token is Tokens.Text =>
 const convertTokens = (
     tokens: Token[],
     warnings?: RenderWarnings,
+    pageBreaks = false,
 ): ParsedElement[] => {
     const parsedElements: ParsedElement[] = [];
     for (let i = 0; i < tokens.length; i++) {
         const token = tokens[i];
+        if (pageBreaks && isPageBreakMarker(token) && token.block) {
+            parsedElements.push({ type: MdTokenType.PageBreak });
+            continue;
+        }
         try {
             const handler = tokenHandlers[token.type as MarkedToken['type']] as
                 | ((token: Token, warnings?: RenderWarnings) => ParsedElement)

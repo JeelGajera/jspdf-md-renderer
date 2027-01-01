@@ -291,6 +291,7 @@ const options = {
   // true (default): a single newline is a hard line break.
   // false: a single newline is a space, per CommonMark.
   breaks: true,
+  pageBreaks: false, // opt in to standalone <!-- pagebreak --> comments
   header: {
     text: 'My Report',
     align: 'center',

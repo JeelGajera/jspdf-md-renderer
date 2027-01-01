@@ -19,6 +19,7 @@ export type RenderWarningCode =
     | 'IMAGE_RENDER_FAILED'
     | 'IMAGE_ATTRS_IGNORED'
     | 'IMAGE_SIZE_UNKNOWN'
+    | 'PAGE_BREAK_IGNORED'
     | 'TABLE_SKIPPED'
     | 'TABLE_CALLBACK_FAILED'
     | 'TABLE_POSITION_UNKNOWN'
@@ -56,10 +57,12 @@ export class RenderWarnings {
     private readonly listener?: WarningListener;
     private readonly logToConsole: boolean;
 
-    constructor(options: {
-        listener?: WarningListener;
-        logToConsole?: boolean;
-    } = {}) {
+    constructor(
+        options: {
+            listener?: WarningListener;
+            logToConsole?: boolean;
+        } = {},
+    ) {
         this.listener = options.listener;
         // Logging stays on by default so existing debugging workflows keep
         // working; `silent` turns it off for callers that read `warnings`.
